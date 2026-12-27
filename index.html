@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自己紹介カードジェネレータ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --label-bg: #334155;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --header-bg: #e2eaf6;
+      --header-border: #cbd8ec;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --border: #e2e8f0;
+      --border-input: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Zen Kaku Gothic New", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--header-bg);
+      color: var(--ink);
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--header-border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header-sub {
+      font-size: 0.78rem;
+      color: #475569;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+      .preview-panel {
+        order: -1;
+        position: static !important;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+    }
+
+    .preview-panel {
+      position: sticky;
+      top: 16px;
+    }
+
+    .section-title {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background: var(--label-bg);
+      padding: 3px 10px;
+      border-radius: 3px;
+      margin: 0 0 12px 0;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .char-count {
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-count.near-limit {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-input);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      accent-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 66px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    .ratio-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ratio-btn {
+      padding: 8px 10px;
+      border: 1.5px solid var(--border-input);
+      border-radius: 5px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .ratio-btn:hover {
+      background: var(--surface-sub);
+      color: var(--text);
+    }
+
+    .ratio-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .photo-controls {
+      background: var(--surface-sub);
+      border: 1px dashed var(--border-input);
+      border-radius: 5px;
+      padding: 12px;
+    }
+
+    .photo-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .zoom-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .zoom-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .hint-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin: 6px 0 0;
+    }
+
+    .question-slot {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .question-slot select {
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-accent-outline {
+      background: #fff;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+
+    .btn-accent-outline:hover {
+      background: var(--accent-soft);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border-input);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-sub);
+    }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .btn-danger-outline:hover {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      background: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #cardCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      touch-action: none;
+    }
+
+    .export-bar {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .export-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preview-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px 16px 28px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    #versionTrigger {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      user-select: none;
+    }
+
+    #versionTrigger:hover {
+      color: var(--ink);
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal.modal-sm {
+      max-width: 340px;
+    }
+
+    .modal-header {
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sub);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .admin-section {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .admin-section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .admin-section h3 {
+      display: inline-block;
+      margin: 0 0 10px 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--label-bg);
+      padding: 2px 9px;
+      border-radius: 3px;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface-sub);
+      font-size: 0.83rem;
+    }
+
+    .check-item label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .inline-add {
+      display: grid;
+      grid-template-columns: 1fr 100px auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .inline-add {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .default-select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .default-select-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .url-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .url-box input {
+      font-size: 0.78rem;
+      background: var(--surface-sub);
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--ink);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 2000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.78rem;
+      margin-top: 6px;
+      min-height: 1.2em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>自己紹介カードジェネレータ</h1>
+    <div class="header-sub">PNG / PDF出力・端末内処理</div>
+  </header>
+
+  <main class="container">
+    <!-- 左：入力パネル -->
+    <section class="panel">
+      <!-- 出力比率（管理者設定で切替OKのときのみ表示） -->
+      <div id="ratioSection" class="form-group">
+        <h2 class="section-title">出力サイズ</h2>
+        <div class="ratio-switch">
+          <button type="button" class="ratio-btn active" data-ratio="16:9">16:9（1920×1080）</button>
+          <button type="button" class="ratio-btn" data-ratio="4:3">4:3（1920×1440）</button>
+        </div>
+        <div class="divider"></div>
+      </div>
+
+      <!-- 写真エリア -->
+      <div id="photoSection" class="form-group">
+        <h2 class="section-title">プロフィール写真</h2>
+        <div class="photo-controls">
+          <div class="photo-btn-row">
+            <input type="file" id="photoInput" accept="image/*" class="hidden" />
+            <button type="button" class="btn btn-primary btn-sm" id="selectPhotoBtn">写真を選択</button>
+            <button type="button" class="btn btn-outline btn-sm hidden" id="resetPhotoPosBtn">位置を戻す</button>
+            <button type="button" class="btn btn-danger-outline btn-sm hidden" id="clearPhotoBtn">削除</button>
+          </div>
+          <div id="zoomControls" class="zoom-row hidden">
+            <span>ズーム</span>
+            <input type="range" id="photoZoom" min="1" max="3" step="0.01" value="1" />
+            <span id="zoomValue">100%</span>
+          </div>
+          <p class="hint-text">選択後はプレビューの写真枠内をドラッグで位置調整（リロード時は再選択）。</p>
+        </div>
+        <div class="divider"></div>
+      </div>
+
+      <!-- 基本情報 -->
+      <h2 class="section-title">基本情報</h2>
+
+      <div id="nameGroup">
+        <div class="form-group">
+          <div class="label-row">
+            <label for="inputName">名前</label>
+            <span class="char-count" id="countName">0 / 15</span>
+          </div>
+          <input type="text" id="inputName" maxlength="15" placeholder="例：山田 太郎" />
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="inputRuby">ふりがな</label>
+            <span class="char-count" id="countRuby">0 / 20</span>
+          </div>
+          <input type="text" id="inputRuby" maxlength="20" placeholder="例：やまだ たろう" />
+        </div>
+      </div>
+
+      <div class="form-group" id="nicknameGroup">
+        <div class="label-row">
+          <label for="inputNickname" id="nicknameLabel">ニックネーム（任意）</label>
+          <span class="char-count" id="countNickname">0 / 15</span>
+        </div>
+        <input type="text" id="inputNickname" maxlength="15" placeholder="例：たろ" />
+      </div>
+
+      <div class="form-row-2" id="teamGradeRow">
+        <div class="form-group" id="teamGroup">
+          <div class="label-row">
+            <label for="inputTeam">チーム</label>
+          </div>
+          <select id="inputTeam">
+            <option value="">選択してください</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="gradeGroup">
+          <div class="label-row">
+            <label for="inputGrade">学年</label>
+            <span class="char-count" id="countGrade">0 / 10</span>
+          </div>
+          <input type="text" id="inputGrade" maxlength="10" placeholder="例：3年 / M1" />
+        </div>
+      </div>
+
+      <div class="form-group" id="affiliationGroup">
+        <div class="label-row">
+          <label for="inputAffiliation">所属</label>
+          <span class="char-count" id="countAffiliation">0 / 20</span>
+        </div>
+        <input type="text" id="inputAffiliation" maxlength="20" placeholder="例：理工学部 経営システム工学科" />
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 選択質問（3枠） -->
+      <h2 class="section-title">プロフィール項目（3つ選択）</h2>
+      <div id="questionSlotsContainer"></div>
+
+      <!-- ひとこと -->
+      <div id="messageGroup">
+        <div class="divider"></div>
+        <h2 class="section-title">ひとこと</h2>
+        <div class="form-group">
+          <div class="label-row">
+            <label for="inputMessage">メッセージ・意気込み</label>
+            <span class="char-count" id="countMessage">0 / 80</span>
+          </div>
+          <textarea id="inputMessage" maxlength="80" rows="3" placeholder="例：よろしくお願いします。"></textarea>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-danger-outline btn-sm" id="resetFormBtn">入力内容をリセット</button>
+      </div>
+    </section>
+
+    <!-- 右：リアルタイムプレビュー＆出力 -->
+    <section class="panel preview-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+        <h2 class="section-title" style="margin: 0;">プレビュー</h2>
+        <span class="preview-meta" id="previewMeta">16:9（1920 × 1080 px）</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="cardCanvas" width="1920" height="1080"></canvas>
+      </div>
+
+      <div class="export-bar">
+        <span class="hint-text" style="margin: 0;">写真枠内をドラッグして位置調整</span>
+        <div class="export-actions">
+          <button type="button" class="btn btn-primary" id="downloadPngBtn">PNGで保存</button>
+          <button type="button" class="btn btn-accent-outline" id="downloadPdfBtn">PDFで保存</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button type="button" id="versionTrigger" title="バージョン情報">v1.5.0</button>
+  </footer>
+
+  <!-- パスコード入力モーダル -->
+  <div class="modal-backdrop" id="passcodeModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>管理者認証</h2>
+        <button type="button" class="modal-close" data-close="passcodeModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="passcodeInput">パスコード</label>
+          <input type="password" id="passcodeInput" inputmode="numeric" placeholder="パスコードを入力" style="margin-top: 6px;" />
+          <div class="error-msg" id="passcodeError"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" data-close="passcodeModal">キャンセル</button>
+        <button type="button" class="btn btn-primary btn-sm" id="passcodeSubmitBtn">開く</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理画面モーダル -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>管理画面</h2>
+        <button type="button" class="modal-close" data-close="adminModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- クイックプリセット -->
+        <div class="admin-section">
+          <h3>1. クイックプリセット</h3>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="presetZemiBtn">ゼミ用セットを適用</button>
+            <button type="button" class="btn btn-outline btn-sm" id="presetCircleBtn">サークル・新歓用セットを適用</button>
+          </div>
+          <p class="hint-text">サークル用は「ニックネームのみ＋チーム（ロゴ付き）＋学年」が初期ONになります。</p>
+        </div>
+
+        <!-- 出力比率制御 -->
+        <div class="admin-section">
+          <h3>2. 出力比率の設定</h3>
+          <div class="check-grid">
+            <div class="check-item"><label><input type="radio" name="adminRatioMode" value="free" /> 作成者が自由に切替OK</label></div>
+            <div class="check-item"><label><input type="radio" name="adminRatioMode" value="16:9" /> 16:9 固定（1920×1080）</label></div>
+            <div class="check-item"><label><input type="radio" name="adminRatioMode" value="4:3" /> 4:3 固定（1920×1440）</label></div>
+          </div>
+        </div>
+
+        <!-- 基本項目のON/OFF -->
+        <div class="admin-section">
+          <h3>3. 基本項目の表示設定</h3>
+          <div class="check-grid">
+            <div class="check-item"><label><input type="checkbox" id="adminShowPhoto" /> 写真欄を表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowName" /> 名前・ふりがなを表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowNickname" /> ニックネーム欄を表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowTeam" /> チーム欄を表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowGrade" /> 学年欄を表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowAffiliation" /> 所属欄を表示</label></div>
+            <div class="check-item"><label><input type="checkbox" id="adminShowMessage" /> ひとこと欄を表示</label></div>
+          </div>
+        </div>
+
+        <!-- 質問リスト管理 -->
+        <div class="admin-section">
+          <h3>4. プルダウンの質問（最低3つON）</h3>
+          <div class="check-grid" id="adminQuestionList"></div>
+
+          <div class="inline-add">
+            <input type="text" id="newQuestionLabel" maxlength="25" placeholder="オリジナル質問を追加（例：研究室でやりたいこと）" />
+            <input type="number" id="newQuestionMax" min="10" max="80" value="40" title="文字数上限" />
+            <button type="button" class="btn btn-primary btn-sm" id="addQuestionBtn">追加</button>
+          </div>
+          <p class="hint-text">数値は回答の文字数上限（10〜80文字）。</p>
+        </div>
+
+        <!-- 初期選択の指定 -->
+        <div class="admin-section">
+          <h3>5. 初期選択（デフォルト3項目）</h3>
+          <div class="default-select-grid" id="adminDefaultsContainer"></div>
+        </div>
+
+        <!-- 配布用URL -->
+        <div class="admin-section">
+          <h3>6. 配布用URL</h3>
+          <p class="hint-text" style="margin-top: 0;">このURLを共有すると、上記設定が反映された状態で開きます。</p>
+          <div class="url-box">
+            <input type="text" id="shareUrlInput" readonly />
+            <button type="button" class="btn btn-primary btn-sm" id="copyUrlBtn">コピー</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" data-close="adminModal">閉じる</button>
+        <button type="button" class="btn btn-primary btn-sm" id="applyAdminToCurrentBtn">現在の画面に反映</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================
+    // 設定・定数
+    // =========================================================
+    const ADMIN_PASSCODE = "0000"; // ← 管理画面パスコード（必要に応じて変更）
+    const STORAGE_KEY = "intro_card_draft_v1";
+    const CARD_FONT = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Zen Kaku Gothic New", sans-serif';
+
+    // チーム一覧とロゴパス（logos/team_〇〇.png を配置）
+    const TEAM_OPTIONS = [
+      { id: "CM", label: "CM", logo: "logos/team_CM.png" },
+      { id: "CT", label: "CT", logo: "logos/team_CT.png" },
+      { id: "SK", label: "SK", logo: "logos/team_SK.png" },
+      { id: "SC", label: "SC", logo: "logos/team_SC.png" },
+      { id: "IS", label: "IS", logo: "logos/team_IS.png" }
+    ];
+
+    // 標準質問マスター
+    const STANDARD_QUESTIONS = [
+      { id: "hobby", label: "趣味・マイブーム", max: 40 },
+      { id: "research", label: "興味のあるテーマ・研究", max: 50 },
+      { id: "skill", label: "得意なこと・スキル", max: 40 },
+      { id: "hometown", label: "出身地・地元のおすすめ", max: 30 },
+      { id: "holiday", label: "休日の過ごし方", max: 40 },
+      { id: "food", label: "好きな食べ物・よく行くお店", max: 30 },
+      { id: "travel", label: "行ってみたい場所・旅行", max: 40 },
+      { id: "activity", label: "バイト・課外活動", max: 40 },
+      { id: "boom", label: "最近ハマっていること", max: 40 },
+      { id: "oshi", label: "推し・好きな作品／アーティスト", max: 40 }
+    ];
+
+    // プリセット定義
+    const PRESETS = {
+      zemi: {
+        ratioMode: "free", // "free" | "16:9" | "4:3"
+        showPhoto: true,
+        showName: true,
+        showNickname: true,
+        showTeam: false,
+        showGrade: false,
+        showAffiliation: false,
+        showMessage: true,
+        enabledIds: STANDARD_QUESTIONS.map(q => q.id),
+        customQuestions: [],
+        defaults: ["hobby", "research", "skill"]
+      },
+      circle: {
+        ratioMode: "free",
+        showPhoto: true,
+        showName: false,
+        showNickname: true,
+        showTeam: true,
+        showGrade: true,
+        showAffiliation: false,
+        showMessage: true,
+        enabledIds: STANDARD_QUESTIONS.map(q => q.id),
+        customQuestions: [],
+        defaults: ["hobby", "hometown", "holiday"]
+      }
+    };
+
+    // =========================================================
+    // アプリ状態
+    // =========================================================
+    let activeConfig = structuredClone(PRESETS.zemi);
+    let adminDraftConfig = structuredClone(activeConfig);
+
+    let formState = {
+      ratio: "16:9",
+      name: "",
+      ruby: "",
+      nickname: "",
+      team: "",
+      grade: "",
+      affiliation: "",
+      slots: [
+        { qId: "hobby", text: "" },
+        { qId: "research", text: "" },
+        { qId: "skill", text: "" }
+      ],
+      message: ""
+    };
+
+    // 写真状態（localStorageには保存しない）
+    let photoState = {
+      img: null,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0
+    };
+
+    // チームロゴ画像の読み込みキャッシュ（teamId -> Canvas | Image | null）
+    const teamLogoCache = {};
+
+    let currentPhotoRect = null;
+    let isDraggingPhoto = false;
+    let dragStartPointer = { x: 0, y: 0 };
+    let dragStartOffset = { x: 0, y: 0 };
+
+    // =========================================================
+    // チームロゴ読み込み（透明余白の自動トリミング付き）
+    // =========================================================
+    function trimTransparentPadding(img) {
+      try {
+        const tmp = document.createElement("canvas");
+        tmp.width = img.width;
+        tmp.height = img.height;
+        const tctx = tmp.getContext("2d");
+        tctx.drawImage(img, 0, 0);
+        const { data, width, height } = tctx.getImageData(0, 0, tmp.width, tmp.height);
+
+        let top = height, bottom = -1, left = width, right = -1;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 10) {
+              if (y < top) top = y;
+              if (y > bottom) bottom = y;
+              if (x < left) left = x;
+              if (x > right) right = x;
+            }
+          }
+        }
+        if (bottom < top || right < left) return img;
+
+        const trimW = right - left + 1;
+        const trimH = bottom - top + 1;
+        const cropped = document.createElement("canvas");
+        cropped.width = trimW;
+        cropped.height = trimH;
+        cropped.getContext("2d").drawImage(img, left, top, trimW, trimH, 0, 0, trimW, trimH);
+        return cropped;
+      } catch (e) {
+        return img;
+      }
+    }
+
+    function preloadTeamLogo(teamId) {
+      if (!teamId) return;
+      if (teamId in teamLogoCache) return;
+      const opt = TEAM_OPTIONS.find(t => t.id === teamId);
+      if (!opt || !opt.logo) {
+        teamLogoCache[teamId] = null;
+        return;
+      }
+      teamLogoCache[teamId] = null;
+      const img = new Image();
+      img.onload = () => {
+        teamLogoCache[teamId] = trimTransparentPadding(img);
+        renderCanvas();
+      };
+      img.onerror = () => {
+        teamLogoCache[teamId] = null;
+        renderCanvas();
+      };
+      img.src = opt.logo;
+    }
+
+    function initTeamSelect() {
+      const sel = document.getElementById("inputTeam");
+      sel.innerHTML = '<option value="">選択してください</option>';
+      TEAM_OPTIONS.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.label;
+        sel.appendChild(opt);
+      });
+    }
+
+    // =========================================================
+    // ユーティリティ（URL設定エンコード/デコード・トースト）
+    // =========================================================
+    function encodeConfig(cfg) {
+      const compact = {
+        r: cfg.ratioMode,
+        p: cfg.showPhoto ? 1 : 0,
+        nm: cfg.showName ? 1 : 0,
+        n: cfg.showNickname ? 1 : 0,
+        tm: cfg.showTeam ? 1 : 0,
+        gr: cfg.showGrade ? 1 : 0,
+        a: cfg.showAffiliation ? 1 : 0,
+        m: cfg.showMessage ? 1 : 0,
+        e: cfg.enabledIds,
+        c: cfg.customQuestions.map(q => [q.id, q.label, q.max]),
+        d: cfg.defaults
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(compact));
+      let bin = "";
+      bytes.forEach(b => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeConfig(str) {
+      try {
+        let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (base64.length % 4) base64 += "=";
+        const bin = atob(base64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const compact = JSON.parse(new TextDecoder().decode(bytes));
+        const customQuestions = Array.isArray(compact.c)
+          ? compact.c.map(item => ({ id: String(item[0]), label: String(item[1]), max: Number(item[2]) || 40 }))
+          : [];
+        return {
+          ratioMode: ["free", "16:9", "4:3"].includes(compact.r) ? compact.r : "free",
+          showPhoto: compact.p !== 0,
+          showName: compact.nm !== 0,
+          showNickname: compact.n !== 0,
+          showTeam: compact.tm === 1,
+          showGrade: compact.gr === 1,
+          showAffiliation: compact.a === 1,
+          showMessage: compact.m !== 0,
+          enabledIds: Array.isArray(compact.e) ? compact.e : STANDARD_QUESTIONS.map(q => q.id),
+          customQuestions,
+          defaults: Array.isArray(compact.d) && compact.d.length === 3 ? compact.d : ["hobby", "research", "skill"]
+        };
+      } catch (e) {
+        console.warn("URL設定の読み込みに失敗しました:", e);
+        return null;
+      }
+    }
+
+    function getAllQuestions(cfg) {
+      return [...STANDARD_QUESTIONS, ...(cfg.customQuestions || [])];
+    }
+
+    function getEnabledQuestions(cfg) {
+      const all = getAllQuestions(cfg);
+      const list = all.filter(q => cfg.enabledIds.includes(q.id));
+      return list.length >= 3 ? list : all.slice(0, 3);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // =========================================================
+    // localStorage 保存・復元
+    // =========================================================
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(formState));
+      } catch (e) {
+        console.warn("保存エラー:", e);
+      }
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          const validTeamIds = new Set(TEAM_OPTIONS.map(t => t.id));
+          formState = {
+            ...formState,
+            ...parsed,
+            nickname: typeof parsed.nickname === "string" ? parsed.nickname : "",
+            team: validTeamIds.has(parsed.team) ? parsed.team : "",
+            grade: typeof parsed.grade === "string" ? parsed.grade : "",
+            slots: Array.isArray(parsed.slots) && parsed.slots.length === 3 ? parsed.slots : formState.slots
+          };
+        }
+      } catch (e) {
+        console.warn("復元エラー:", e);
+      }
+    }
+
+    // =========================================================
+    // UI 構築・反映（作成画面）
+    // =========================================================
+    function applyConfigToForm(resetSlotsToDefault = false) {
+      const ratioSection = document.getElementById("ratioSection");
+      if (activeConfig.ratioMode === "free") {
+        ratioSection.classList.remove("hidden");
+      } else {
+        ratioSection.classList.add("hidden");
+        formState.ratio = activeConfig.ratioMode;
+      }
+      updateRatioButtons();
+
+      document.getElementById("photoSection").classList.toggle("hidden", !activeConfig.showPhoto);
+      document.getElementById("nameGroup").classList.toggle("hidden", !activeConfig.showName);
+      document.getElementById("nicknameGroup").classList.toggle("hidden", !activeConfig.showNickname);
+      document.getElementById("nicknameLabel").textContent = activeConfig.showName
+        ? "ニックネーム（任意）"
+        : "ニックネーム";
+
+      const showTeam = activeConfig.showTeam;
+      const showGrade = activeConfig.showGrade;
+      document.getElementById("teamGroup").classList.toggle("hidden", !showTeam);
+      document.getElementById("gradeGroup").classList.toggle("hidden", !showGrade);
+      const teamGradeRow = document.getElementById("teamGradeRow");
+      teamGradeRow.classList.toggle("hidden", !showTeam && !showGrade);
+      teamGradeRow.style.gridTemplateColumns = showTeam && showGrade ? "1fr 1fr" : "1fr";
+
+      document.getElementById("affiliationGroup").classList.toggle("hidden", !activeConfig.showAffiliation);
+      document.getElementById("messageGroup").classList.toggle("hidden", !activeConfig.showMessage);
+
+      const enabled = getEnabledQuestions(activeConfig);
+      const enabledIdSet = new Set(enabled.map(q => q.id));
+
+      if (resetSlotsToDefault) {
+        formState.slots = [0, 1, 2].map(idx => ({
+          qId: enabledIdSet.has(activeConfig.defaults[idx]) ? activeConfig.defaults[idx] : enabled[idx].id,
+          text: formState.slots[idx]?.text || ""
+        }));
+      } else {
+        const used = new Set();
+        formState.slots = formState.slots.map((slot, idx) => {
+          let qId = slot.qId;
+          if (!enabledIdSet.has(qId) || used.has(qId)) {
+            const def = activeConfig.defaults[idx];
+            if (enabledIdSet.has(def) && !used.has(def)) {
+              qId = def;
+            } else {
+              const fallback = enabled.find(q => !used.has(q.id));
+              qId = fallback ? fallback.id : enabled[0].id;
+            }
+          }
+          used.add(qId);
+          const qObj = enabled.find(q => q.id === qId);
+          return {
+            qId,
+            text: (slot.text || "").slice(0, qObj ? qObj.max : 40)
+          };
+        });
+      }
+
+      document.getElementById("inputName").value = formState.name;
+      document.getElementById("inputRuby").value = formState.ruby;
+      document.getElementById("inputNickname").value = formState.nickname;
+      document.getElementById("inputTeam").value = formState.team;
+      document.getElementById("inputGrade").value = formState.grade;
+      document.getElementById("inputAffiliation").value = formState.affiliation;
+      document.getElementById("inputMessage").value = formState.message;
+
+      if (activeConfig.showTeam && formState.team) {
+        preloadTeamLogo(formState.team);
+      }
+
+      renderQuestionSlots();
+      updateAllCharCounts();
+      renderCanvas();
+    }
+
+    function updateRatioButtons() {
+      document.querySelectorAll(".ratio-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.ratio === formState.ratio);
+      });
+      const is169 = formState.ratio === "16:9";
+      document.getElementById("previewMeta").textContent = is169
+        ? "16:9（1920 × 1080 px）"
+        : "4:3（1920 × 1440 px）";
+    }
+
+    function renderQuestionSlots() {
+      const container = document.getElementById("questionSlotsContainer");
+      container.innerHTML = "";
+      const enabled = getEnabledQuestions(activeConfig);
+      const selectedIds = formState.slots.map(s => s.qId);
+
+      formState.slots.forEach((slot, idx) => {
+        const currentQ = enabled.find(q => q.id === slot.qId) || enabled[0];
+        const wrap = document.createElement("div");
+        wrap.className = "question-slot";
+
+        const labelRow = document.createElement("div");
+        labelRow.className = "label-row";
+        labelRow.innerHTML = `<label>項目 ${idx + 1}</label><span class="char-count" id="slotCount${idx}">${slot.text.length} / ${currentQ.max}</span>`;
+
+        const select = document.createElement("select");
+        enabled.forEach(q => {
+          const opt = document.createElement("option");
+          opt.value = q.id;
+          opt.textContent = q.label;
+          if (selectedIds.includes(q.id) && q.id !== slot.qId) {
+            opt.disabled = true;
+            opt.textContent += "（選択中）";
+          }
+          if (q.id === slot.qId) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        const textarea = document.createElement("textarea");
+        textarea.rows = 2;
+        textarea.maxLength = currentQ.max;
+        textarea.placeholder = `${currentQ.label}を入力（最大${currentQ.max}文字）`;
+        textarea.value = slot.text;
+
+        select.addEventListener("change", () => {
+          formState.slots[idx].qId = select.value;
+          const nextQ = enabled.find(q => q.id === select.value);
+          if (nextQ && formState.slots[idx].text.length > nextQ.max) {
+            formState.slots[idx].text = formState.slots[idx].text.slice(0, nextQ.max);
+          }
+          saveDraft();
+          renderQuestionSlots();
+          renderCanvas();
+        });
+
+        textarea.addEventListener("input", () => {
+          formState.slots[idx].text = textarea.value;
+          updateCountText(document.getElementById(`slotCount${idx}`), textarea.value.length, currentQ.max);
+          saveDraft();
+          renderCanvas();
+        });
+
+        wrap.appendChild(labelRow);
+        wrap.appendChild(select);
+        wrap.appendChild(textarea);
+        container.appendChild(wrap);
+      });
+    }
+
+    function updateCountText(el, current, max) {
+      if (!el) return;
+      el.textContent = `${current} / ${max}`;
+      el.classList.toggle("near-limit", current >= max);
+    }
+
+    function updateAllCharCounts() {
+      updateCountText(document.getElementById("countName"), formState.name.length, 15);
+      updateCountText(document.getElementById("countRuby"), formState.ruby.length, 20);
+      updateCountText(document.getElementById("countNickname"), formState.nickname.length, 15);
+      updateCountText(document.getElementById("countGrade"), formState.grade.length, 10);
+      updateCountText(document.getElementById("countAffiliation"), formState.affiliation.length, 20);
+      updateCountText(document.getElementById("countMessage"), formState.message.length, 80);
+    }
+
+    // =========================================================
+    // Canvas 描画（背景フレーム＋自動リサイズ文字＋写真・ロゴ）
+    // =========================================================
+    function drawRoundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
+    }
+
+    // 指定した横幅で折り返した行配列を返す
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = text.split(/\r?\n/);
+      const lines = [];
+      for (const p of paragraphs) {
+        if (p.length === 0) {
+          lines.push("");
+          continue;
+        }
+        let current = "";
+        for (const ch of p) {
+          const test = current + ch;
+          if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+      }
+      return lines;
+    }
+
+    // 枠（maxWidth × maxHeight）に収まる最大フォントサイズを自動算出して描画
+    function drawAutoFitText(ctx, text, x, y, maxWidth, maxHeight, options) {
+      if (!text) return;
+      const {
+        maxFontSize = 46,
+        minFontSize = 22,
+        fontWeight = "500",
+        lineHeightRatio = 1.32,
+        verticalAlign = "middle"
+      } = options;
+
+      let chosenSize = minFontSize;
+      let chosenLines = [];
+
+      for (let size = maxFontSize; size >= minFontSize; size -= 2) {
+        ctx.font = `${fontWeight} ${size}px ${CARD_FONT}`;
+        const lines = wrapTextLines(ctx, text, maxWidth);
+        const lineHeight = size * lineHeightRatio;
+        const totalH = lines.length === 1 ? size : (lines.length - 1) * lineHeight + size;
+
+        if (totalH <= maxHeight) {
+          chosenSize = size;
+          chosenLines = lines;
+          break;
+        }
+        if (size - 2 < minFontSize) {
+          chosenSize = minFontSize;
+          const maxFitLines = Math.max(1, Math.floor((maxHeight - minFontSize) / (minFontSize * lineHeightRatio)) + 1);
+          chosenLines = lines.slice(0, maxFitLines);
+        }
+      }
+
+      ctx.font = `${fontWeight} ${chosenSize}px ${CARD_FONT}`;
+      ctx.textBaseline = "top";
+      const lineHeight = chosenSize * lineHeightRatio;
+      const totalH = chosenLines.length === 1 ? chosenSize : (chosenLines.length - 1) * lineHeight + chosenSize;
+      const startY = verticalAlign === "middle"
+        ? y + Math.max(0, (maxHeight - totalH) / 2)
+        : y;
+
+      chosenLines.forEach((line, i) => {
+        ctx.fillText(line, x, startY + i * lineHeight);
+      });
+    }
+
+    // ネイビー×オレンジ斜めラインフレームを描画
+    function drawBackgroundFrame(ctx, W, H) {
+      const NAVY = "#0d348a";
+      const ORANGE = "#eb7a00";
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      const topNavyH = 66;
+      const gap = 16;
+      const topOrangeY = topNavyH + gap;
+      const topOrangeH = 26;
+
+      ctx.fillStyle = NAVY;
+      ctx.fillRect(0, 0, W, topNavyH);
+
+      ctx.fillStyle = ORANGE;
+      ctx.fillRect(0, topOrangeY, W, topOrangeH);
+
+      const slope = -0.34;
+      const xAt = (x0, y) => x0 + slope * y;
+
+      const diagOrangeRightX0 = 186;
+      const diagOrangeW = 34;
+      const diagOrangeLeftX0 = diagOrangeRightX0 - diagOrangeW;
+      const diagWhiteLeftX0 = diagOrangeLeftX0 - gap;
+
+      ctx.fillStyle = NAVY;
+      ctx.beginPath();
+      ctx.moveTo(0, topNavyH);
+      ctx.lineTo(xAt(diagWhiteLeftX0, topNavyH), topNavyH);
+      ctx.lineTo(0, diagWhiteLeftX0 / Math.abs(slope));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(diagWhiteLeftX0 - 14, 0);
+      ctx.lineTo(xAt(diagWhiteLeftX0 - 14, topNavyH), topNavyH);
+      ctx.lineTo(0, topNavyH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(diagWhiteLeftX0, 0);
+      ctx.lineTo(diagOrangeLeftX0, 0);
+      ctx.lineTo(0, diagOrangeLeftX0 / Math.abs(slope));
+      ctx.lineTo(0, diagWhiteLeftX0 / Math.abs(slope));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = ORANGE;
+      ctx.fillRect(0, topOrangeY, W, topOrangeH);
+
+      ctx.fillStyle = ORANGE;
+      ctx.beginPath();
+      ctx.moveTo(diagOrangeLeftX0, 0);
+      ctx.lineTo(diagOrangeRightX0, 0);
+      ctx.lineTo(0, diagOrangeRightX0 / Math.abs(slope));
+      ctx.lineTo(0, diagOrangeLeftX0 / Math.abs(slope));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(xAt(diagOrangeLeftX0, topOrangeY), topOrangeY);
+      ctx.lineTo(xAt(diagOrangeRightX0, topOrangeY), topOrangeY);
+      ctx.lineTo(xAt(diagOrangeRightX0, topOrangeY + topOrangeH), topOrangeY + topOrangeH);
+      ctx.lineTo(xAt(diagOrangeLeftX0, topOrangeY + topOrangeH), topOrangeY + topOrangeH);
+      ctx.closePath();
+      ctx.fill();
+
+      const brOrangeLeftBottomX = W - 150;
+      const brOrangeRightBottomX = brOrangeLeftBottomX + diagOrangeW;
+      const brNavyLeftBottomX = brOrangeRightBottomX + gap;
+      const yAtRight = (xBottom) => H - (W - xBottom) / Math.abs(slope);
+
+      ctx.fillStyle = ORANGE;
+      ctx.beginPath();
+      ctx.moveTo(brOrangeLeftBottomX, H);
+      ctx.lineTo(brOrangeRightBottomX, H);
+      ctx.lineTo(W, yAtRight(brOrangeRightBottomX));
+      ctx.lineTo(W, yAtRight(brOrangeLeftBottomX));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = NAVY;
+      ctx.beginPath();
+      ctx.moveTo(brNavyLeftBottomX, H);
+      ctx.lineTo(W, H);
+      ctx.lineTo(W, yAtRight(brNavyLeftBottomX));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function renderCanvas() {
+      const canvas = document.getElementById("cardCanvas");
+      const is169 = formState.ratio === "16:9";
+      const W = 1920;
+      const H = is169 ? 1080 : 1440;
+
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W;
+        canvas.height = H;
+      }
+
+      const ctx = canvas.getContext("2d");
+      const NAVY = "#0d348a";
+      const ORANGE = "#eb7a00";
+      const TEXT = "#1e293b";
+      const MUTED = "#64748b";
+
+      drawBackgroundFrame(ctx, W, H);
+
+      const leftMargin = 155;
+      const rightMargin = 165;
+      const contentTop = is169 ? 165 : 190;
+      const bottomMargin = is169 ? 55 : 70;
+
+      const msgHeight = activeConfig.showMessage ? (is169 ? 160 : 215) : 0;
+      const msgGap = activeConfig.showMessage ? (is169 ? 30 : 40) : 0;
+      const mainBottom = H - bottomMargin - msgHeight - msgGap;
+      const mainHeight = mainBottom - contentTop;
+
+      // 写真エリア（左・角丸の四角）
+      let rightColX = leftMargin;
+      let rightColW = W - leftMargin - rightMargin;
+
+      if (activeConfig.showPhoto) {
+        const photoW = is169 ? 470 : 520;
+        const photoH = Math.min(mainHeight, is169 ? 620 : 760);
+        const photoX = leftMargin;
+        const photoY = contentTop + (mainHeight - photoH) / 2;
+        const radius = 24;
+
+        currentPhotoRect = { x: photoX, y: photoY, w: photoW, h: photoH };
+
+        ctx.save();
+        drawRoundRectPath(ctx, photoX, photoY, photoW, photoH, radius);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fill();
+        ctx.clip();
+
+        if (photoState.img) {
+          const img = photoState.img;
+          const baseScale = Math.max(photoW / img.width, photoH / img.height);
+          const scale = baseScale * photoState.zoom;
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          const drawX = photoX + (photoW - drawW) / 2 + photoState.offsetX;
+          const drawY = photoY + (photoH - drawH) / 2 + photoState.offsetY;
+          ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        } else {
+          ctx.fillStyle = "#cbd5e1";
+          ctx.beginPath();
+          ctx.arc(photoX + photoW / 2, photoY + photoH / 2 - 40, 56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(photoX + photoW / 2, photoY + photoH / 2 + 95, 95, Math.PI, 0);
+          ctx.fill();
+
+          ctx.fillStyle = "#64748b";
+          ctx.font = `700 28px ${CARD_FONT}`;
+          ctx.textAlign = "center";
+          ctx.fillText("PHOTO", photoX + photoW / 2, photoY + photoH - 42);
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+
+        ctx.save();
+        drawRoundRectPath(ctx, photoX, photoY, photoW, photoH, radius);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.stroke();
+        ctx.restore();
+
+        rightColX = photoX + photoW + 64;
+        rightColW = W - rightColX - rightMargin;
+      } else {
+        currentPhotoRect = null;
+      }
+
+      // チームロゴ（名前の行の右端に大きく配置）の事前確認
+      const activeTeamLogo = activeConfig.showTeam && formState.team ? teamLogoCache[formState.team] : null;
+      const logoMaxW = is169 ? 360 : 420;
+      const headerTextW = activeTeamLogo ? rightColW - logoMaxW - 28 : rightColW;
+
+      // 右側エリア：名前・ニックネーム・チーム・学年・所属
+      let cursorY = contentTop;
+      const nameFontSize = is169 ? 70 : 82;
+      const nickFontSize = is169 ? 36 : 42;
+
+      if (activeConfig.showName) {
+        // ふりがな
+        ctx.textBaseline = "top";
+        ctx.fillStyle = MUTED;
+        ctx.font = `500 ${is169 ? 26 : 30}px ${CARD_FONT}`;
+        ctx.fillText(formState.ruby || (formState.name ? "" : "ふりがな"), rightColX, cursorY, headerTextW);
+        cursorY += is169 ? 38 : 46;
+
+        // 名前 ／ ニックネーム（斜めスラッシュ区切り）
+        const displayName = formState.name || "お名前を入力";
+        const hasNicknameInput = activeConfig.showNickname && formState.nickname.trim().length > 0;
+        const showNicknamePlaceholder = activeConfig.showNickname && !formState.name && !formState.nickname;
+
+        ctx.font = `900 ${nameFontSize}px ${CARD_FONT}`;
+        const rawNameW = ctx.measureText(displayName).width;
+
+        if (hasNicknameInput || showNicknamePlaceholder) {
+          const nickText = hasNicknameInput ? formState.nickname.trim() : "ニックネーム";
+          const slashSlope = 0.34;
+          const slashH = is169 ? 50 : 58;
+          const slashDX = slashH * slashSlope;
+          const gapBeforeSlash = is169 ? 24 : 28;
+          const gapAfterSlash = is169 ? 24 : 28;
+          const sepTotalW = gapBeforeSlash + slashDX + gapAfterSlash;
+
+          ctx.font = `700 ${nickFontSize}px ${CARD_FONT}`;
+          const rawNickW = ctx.measureText(nickText).width;
+
+          const maxNameW = Math.max(headerTextW * 0.56, headerTextW - sepTotalW - rawNickW);
+          const actualNameW = Math.min(rawNameW, maxNameW);
+
+          const baselineY = cursorY + nameFontSize * 0.86;
+          ctx.textBaseline = "alphabetic";
+
+          ctx.fillStyle = formState.name ? NAVY : "#64748b";
+          ctx.font = `900 ${nameFontSize}px ${CARD_FONT}`;
+          ctx.fillText(displayName, rightColX, baselineY, maxNameW);
+
+          const nickX = rightColX + actualNameW + sepTotalW;
+          const remainNickW = rightColX + headerTextW - nickX;
+          if (remainNickW > 40) {
+            const slashBottomX = rightColX + actualNameW + gapBeforeSlash;
+            const slashBottomY = baselineY + (is169 ? 4 : 5);
+            const slashTopX = slashBottomX + slashDX;
+            const slashTopY = slashBottomY - slashH;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(slashBottomX, slashBottomY);
+            ctx.lineTo(slashTopX, slashTopY);
+            ctx.strokeStyle = hasNicknameInput ? ORANGE : "#cbd5e1";
+            ctx.lineWidth = is169 ? 4.5 : 5.5;
+            ctx.lineCap = "butt";
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = hasNicknameInput ? "#334155" : "#94a3b8";
+            ctx.font = `700 ${nickFontSize}px ${CARD_FONT}`;
+            ctx.fillText(nickText, nickX, baselineY, remainNickW);
+          }
+
+          ctx.textBaseline = "top";
+        } else {
+          ctx.fillStyle = formState.name ? NAVY : "#64748b";
+          ctx.font = `900 ${nameFontSize}px ${CARD_FONT}`;
+          ctx.textBaseline = "top";
+          ctx.fillText(displayName, rightColX, cursorY, headerTextW);
+        }
+
+        cursorY += is169 ? 84 : 100;
+      } else if (activeConfig.showNickname) {
+        // 名前OFF・ニックネームON（サークル用など）
+        cursorY += is169 ? 8 : 12;
+        const nickMain = formState.nickname.trim() || "ニックネームを入力";
+        ctx.fillStyle = formState.nickname.trim() ? NAVY : "#64748b";
+        ctx.font = `900 ${nameFontSize}px ${CARD_FONT}`;
+        ctx.textBaseline = "top";
+        ctx.fillText(nickMain, rightColX, cursorY, headerTextW);
+        cursorY += is169 ? 88 : 104;
+      }
+
+      // メタ情報行（所属・チーム・学年）
+      const metaEntries = [];
+      if (activeConfig.showAffiliation) {
+        metaEntries.push({ val: formState.affiliation.trim(), placeholder: "所属" });
+      }
+      if (activeConfig.showTeam) {
+        metaEntries.push({ val: formState.team.trim(), placeholder: "チーム" });
+      }
+      if (activeConfig.showGrade) {
+        metaEntries.push({ val: formState.grade.trim(), placeholder: "学年" });
+      }
+
+      if (metaEntries.length > 0) {
+        const filled = metaEntries.filter(m => m.val.length > 0).map(m => m.val);
+        const isPlaceholder = filled.length === 0;
+        const metaText = isPlaceholder
+          ? metaEntries.map(m => m.placeholder).join("  ｜  ")
+          : filled.join("  ｜  ");
+
+        ctx.textBaseline = "top";
+        ctx.fillStyle = isPlaceholder ? "#94a3b8" : "#334155";
+        ctx.font = `700 ${is169 ? 32 : 38}px ${CARD_FONT}`;
+        ctx.fillText(metaText, rightColX, cursorY, headerTextW);
+        cursorY += is169 ? 48 : 58;
+      }
+
+      // チームロゴ描画（名前の行〜メタ行の右端に大きく配置）
+      if (activeTeamLogo) {
+        const logoTopLimit = is169 ? 132 : 148;
+        const logoBottomLimit = cursorY - 6;
+        const logoMaxH = Math.max(120, logoBottomLimit - logoTopLimit);
+        const scale = Math.min(logoMaxW / activeTeamLogo.width, logoMaxH / activeTeamLogo.height);
+        const drawW = activeTeamLogo.width * scale;
+        const drawH = activeTeamLogo.height * scale;
+        const drawX = rightColX + rightColW - drawW;
+        const drawY = logoTopLimit + (logoMaxH - drawH) / 2;
+        ctx.drawImage(activeTeamLogo, drawX, drawY, drawW, drawH);
+      }
+
+      // アクセントのオレンジライン
+      cursorY += is169 ? 6 : 12;
+      ctx.fillStyle = ORANGE;
+      ctx.fillRect(rightColX, cursorY, rightColW, 6);
+      cursorY += is169 ? 28 : 40;
+
+      // 任意質問 3枠（回答文を枠に合わせて自動リサイズ）
+      const enabled = getEnabledQuestions(activeConfig);
+      const remainingH = mainBottom - cursorY;
+      const slotGap = is169 ? 18 : 28;
+      const slotH = (remainingH - slotGap * 2) / 3;
+
+      formState.slots.forEach((slot, i) => {
+        const qObj = enabled.find(q => q.id === slot.qId) || { label: "項目" };
+        const boxY = cursorY + i * (slotH + slotGap);
+
+        ctx.save();
+        drawRoundRectPath(ctx, rightColX, boxY, rightColW, slotH, 14);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.stroke();
+        ctx.restore();
+
+        const padX = 24;
+        const padY = is169 ? 12 : 18;
+        ctx.font = `700 ${is169 ? 24 : 28}px ${CARD_FONT}`;
+        const labelText = qObj.label;
+        const badgeW = Math.min(ctx.measureText(labelText).width + 32, rightColW - padX * 2);
+        const badgeH = is169 ? 36 : 44;
+
+        ctx.save();
+        drawRoundRectPath(ctx, rightColX + padX, boxY + padY, badgeW, badgeH, 8);
+        ctx.fillStyle = NAVY;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labelText, rightColX + padX + 16, boxY + padY + badgeH / 2, badgeW - 32);
+
+        // 回答テキストの描画可能エリアを計算して自動リサイズ
+        const ansAreaY = boxY + padY + badgeH + (is169 ? 8 : 12);
+        const ansAreaH = Math.max(40, boxY + slotH - ansAreaY - (is169 ? 10 : 14));
+        const ansAreaW = rightColW - padX * 2 - 8;
+
+        const hasAnswer = slot.text.trim().length > 0;
+        ctx.fillStyle = hasAnswer ? TEXT : "#94a3b8";
+
+        drawAutoFitText(
+          ctx,
+          hasAnswer ? slot.text : "（未入力）",
+          rightColX + padX + 4,
+          ansAreaY,
+          ansAreaW,
+          ansAreaH,
+          {
+            maxFontSize: hasAnswer ? (is169 ? 46 : 56) : (is169 ? 28 : 34),
+            minFontSize: is169 ? 22 : 26,
+            fontWeight: hasAnswer ? "700" : "500",
+            lineHeightRatio: 1.3,
+            verticalAlign: "middle"
+          }
+        );
+      });
+
+      // 下部：ひとことメッセージ（枠に合わせて自動リサイズ）
+      if (activeConfig.showMessage) {
+        const msgX = leftMargin;
+        const msgW = W - leftMargin - rightMargin;
+        const msgY = H - bottomMargin - msgHeight;
+
+        ctx.save();
+        drawRoundRectPath(ctx, msgX, msgY, msgW, msgHeight, 16);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.stroke();
+
+        ctx.clip();
+        ctx.fillStyle = ORANGE;
+        ctx.fillRect(msgX, msgY, 14, msgHeight);
+        ctx.restore();
+
+        const msgLabelY = msgY + (is169 ? 14 : 20);
+        ctx.textBaseline = "top";
+        ctx.fillStyle = ORANGE;
+        ctx.font = `700 ${is169 ? 24 : 28}px ${CARD_FONT}`;
+        ctx.fillText("ひとこと", msgX + 38, msgLabelY);
+
+        const msgTextY = msgLabelY + (is169 ? 34 : 42);
+        const msgTextH = Math.max(40, msgY + msgHeight - msgTextY - (is169 ? 12 : 16));
+        const hasMsg = formState.message.trim().length > 0;
+        ctx.fillStyle = hasMsg ? TEXT : "#94a3b8";
+
+        drawAutoFitText(
+          ctx,
+          hasMsg ? formState.message : "ひとことメッセージを入力してください",
+          msgX + 38,
+          msgTextY,
+          msgW - 72,
+          msgTextH,
+          {
+            maxFontSize: hasMsg ? (is169 ? 44 : 52) : (is169 ? 28 : 34),
+            minFontSize: is169 ? 22 : 26,
+            fontWeight: hasMsg ? "700" : "500",
+            lineHeightRatio: 1.3,
+            verticalAlign: "middle"
+          }
+        );
+      }
+    }
+
+    // =========================================================
+    // 写真アップロード＆ドラッグ・ズーム操作
+    // =========================================================
+    const canvasEl = document.getElementById("cardCanvas");
+
+    function getCanvasPoint(e) {
+      const rect = canvasEl.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * canvasEl.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvasEl.height
+      };
+    }
+
+    function isInsidePhotoRect(pt) {
+      if (!currentPhotoRect) return false;
+      const r = currentPhotoRect;
+      return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
+    }
+
+    canvasEl.addEventListener("pointerdown", e => {
+      if (!photoState.img) return;
+      const pt = getCanvasPoint(e);
+      if (!isInsidePhotoRect(pt)) return;
+      isDraggingPhoto = true;
+      dragStartPointer = pt;
+      dragStartOffset = { x: photoState.offsetX, y: photoState.offsetY };
+      canvasEl.setPointerCapture(e.pointerId);
+      canvasEl.style.cursor = "grabbing";
+    });
+
+    canvasEl.addEventListener("pointermove", e => {
+      const pt = getCanvasPoint(e);
+      if (isDraggingPhoto) {
+        photoState.offsetX = dragStartOffset.x + (pt.x - dragStartPointer.x);
+        photoState.offsetY = dragStartOffset.y + (pt.y - dragStartPointer.y);
+        renderCanvas();
+      } else if (photoState.img && isInsidePhotoRect(pt)) {
+        canvasEl.style.cursor = "grab";
+      } else {
+        canvasEl.style.cursor = "default";
+      }
+    });
+
+    const endDrag = () => {
+      if (!isDraggingPhoto) return;
+      isDraggingPhoto = false;
+      canvasEl.style.cursor = "grab";
+    };
+    canvasEl.addEventListener("pointerup", endDrag);
+    canvasEl.addEventListener("pointercancel", endDrag);
+
+    document.getElementById("selectPhotoBtn").addEventListener("click", () => {
+      document.getElementById("photoInput").click();
+    });
+
+    document.getElementById("photoInput").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          photoState = { img, zoom: 1, offsetX: 0, offsetY: 0 };
+          document.getElementById("photoZoom").value = "1";
+          document.getElementById("zoomValue").textContent = "100%";
+          document.getElementById("zoomControls").classList.remove("hidden");
+          document.getElementById("resetPhotoPosBtn").classList.remove("hidden");
+          document.getElementById("clearPhotoBtn").classList.remove("hidden");
+          renderCanvas();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("photoZoom").addEventListener("input", e => {
+      photoState.zoom = parseFloat(e.target.value);
+      document.getElementById("zoomValue").textContent = `${Math.round(photoState.zoom * 100)}%`;
+      renderCanvas();
+    });
+
+    document.getElementById("resetPhotoPosBtn").addEventListener("click", () => {
+      photoState.zoom = 1;
+      photoState.offsetX = 0;
+      photoState.offsetY = 0;
+      document.getElementById("photoZoom").value = "1";
+      document.getElementById("zoomValue").textContent = "100%";
+      renderCanvas();
+    });
+
+    document.getElementById("clearPhotoBtn").addEventListener("click", () => {
+      photoState = { img: null, zoom: 1, offsetX: 0, offsetY: 0 };
+      document.getElementById("photoInput").value = "";
+      document.getElementById("zoomControls").classList.add("hidden");
+      document.getElementById("resetPhotoPosBtn").classList.add("hidden");
+      document.getElementById("clearPhotoBtn").classList.add("hidden");
+      renderCanvas();
+    });
+
+    // =========================================================
+    // PNG / PDF 出力
+    // =========================================================
+    function getFileNameBase() {
+      const primary = (activeConfig.showName ? formState.name : formState.nickname) || formState.name || formState.nickname || "intro_card";
+      const safeName = primary.replace(/[\\/:*?"<>|\s]+/g, "_");
+      return `自己紹介カード_${safeName}`;
+    }
+
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      try {
+        renderCanvas();
+        const link = document.createElement("a");
+        link.download = `${getFileNameBase()}.png`;
+        link.href = canvasEl.toDataURL("image/png");
+        link.click();
+        showToast("PNG画像を保存しました");
+      } catch (e) {
+        console.error(e);
+        showToast("書き出しエラー：GitHub Pages等のサーバー経由で開いてください");
+      }
+    });
+
+    document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+      if (!window.jspdf) {
+        showToast("PDFライブラリの読み込みに失敗しました");
+        return;
+      }
+      try {
+        renderCanvas();
+        const { jsPDF } = window.jspdf;
+        const W = canvasEl.width;
+        const H = canvasEl.height;
+        const pdf = new jsPDF({
+          orientation: "landscape",
+          unit: "px",
+          format: [W, H],
+          hotfixes: ["px_scaling"]
+        });
+        const imgData = canvasEl.toDataURL("image/png");
+        pdf.addImage(imgData, "PNG", 0, 0, W, H);
+        pdf.save(`${getFileNameBase()}.pdf`);
+        showToast("PDFを保存しました");
+      } catch (e) {
+        console.error(e);
+        showToast("書き出しエラー：GitHub Pages等のサーバー経由で開いてください");
+      }
+    });
+
+    // =========================================================
+    // 作成画面の入力イベント
+    // =========================================================
+    document.querySelectorAll(".ratio-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        formState.ratio = btn.dataset.ratio;
+        updateRatioButtons();
+        saveDraft();
+        renderCanvas();
+      });
+    });
+
+    const bindInput = (id, key, countId, max) => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => {
+        formState[key] = el.value;
+        updateCountText(document.getElementById(countId), el.value.length, max);
+        saveDraft();
+        renderCanvas();
+      });
+    };
+
+    bindInput("inputName", "name", "countName", 15);
+    bindInput("inputRuby", "ruby", "countRuby", 20);
+    bindInput("inputNickname", "nickname", "countNickname", 15);
+    bindInput("inputGrade", "grade", "countGrade", 10);
+    bindInput("inputAffiliation", "affiliation", "countAffiliation", 20);
+    bindInput("inputMessage", "message", "countMessage", 80);
+
+    document.getElementById("inputTeam").addEventListener("change", e => {
+      formState.team = e.target.value;
+      if (formState.team) preloadTeamLogo(formState.team);
+      saveDraft();
+      renderCanvas();
+    });
+
+    document.getElementById("resetFormBtn").addEventListener("click", () => {
+      if (!confirm("入力したテキスト内容をすべてリセットしますか？")) return;
+      formState.name = "";
+      formState.ruby = "";
+      formState.nickname = "";
+      formState.team = "";
+      formState.grade = "";
+      formState.affiliation = "";
+      formState.message = "";
+      formState.slots = formState.slots.map(s => ({ ...s, text: "" }));
+      saveDraft();
+      applyConfigToForm(true);
+      showToast("入力内容をリセットしました");
+    });
+
+    // =========================================================
+    // 隠しトリガー（バージョン3回連続タップ）＋管理画面
+    // =========================================================
+    let tapCount = 0;
+    let tapTimer = null;
+
+    document.getElementById("versionTrigger").addEventListener("click", () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      if (tapCount >= 3) {
+        tapCount = 0;
+        openPasscodeModal();
+      } else {
+        tapTimer = setTimeout(() => {
+          tapCount = 0;
+        }, 900);
+      }
+    });
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    function openPasscodeModal() {
+      const input = document.getElementById("passcodeInput");
+      input.value = "";
+      document.getElementById("passcodeError").textContent = "";
+      openModal("passcodeModal");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function tryUnlockAdmin() {
+      const val = document.getElementById("passcodeInput").value.trim();
+      if (val === ADMIN_PASSCODE) {
+        closeModal("passcodeModal");
+        adminDraftConfig = structuredClone(activeConfig);
+        renderAdminModal();
+        openModal("adminModal");
+      } else {
+        document.getElementById("passcodeError").textContent = "パスコードが違います";
+      }
+    }
+
+    document.getElementById("passcodeSubmitBtn").addEventListener("click", tryUnlockAdmin);
+    document.getElementById("passcodeInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") tryUnlockAdmin();
+    });
+
+    function renderAdminModal() {
+      document.querySelectorAll('input[name="adminRatioMode"]').forEach(r => {
+        r.checked = r.value === adminDraftConfig.ratioMode;
+      });
+      document.getElementById("adminShowPhoto").checked = adminDraftConfig.showPhoto;
+      document.getElementById("adminShowName").checked = adminDraftConfig.showName;
+      document.getElementById("adminShowNickname").checked = adminDraftConfig.showNickname;
+      document.getElementById("adminShowTeam").checked = adminDraftConfig.showTeam;
+      document.getElementById("adminShowGrade").checked = adminDraftConfig.showGrade;
+      document.getElementById("adminShowAffiliation").checked = adminDraftConfig.showAffiliation;
+      document.getElementById("adminShowMessage").checked = adminDraftConfig.showMessage;
+
+      const listEl = document.getElementById("adminQuestionList");
+      listEl.innerHTML = "";
+      const allQ = getAllQuestions(adminDraftConfig);
+
+      allQ.forEach(q => {
+        const isCustom = adminDraftConfig.customQuestions.some(c => c.id === q.id);
+        const item = document.createElement("div");
+        item.className = "check-item";
+
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = adminDraftConfig.enabledIds.includes(q.id);
+        cb.addEventListener("change", () => {
+          if (cb.checked) {
+            if (!adminDraftConfig.enabledIds.includes(q.id)) adminDraftConfig.enabledIds.push(q.id);
+          } else {
+            if (adminDraftConfig.enabledIds.length <= 3) {
+              cb.checked = true;
+              showToast("質問は最低3つONにしてください");
+              return;
+            }
+            adminDraftConfig.enabledIds = adminDraftConfig.enabledIds.filter(id => id !== q.id);
+          }
+          syncAdminDefaults();
+          renderAdminDefaults();
+          updateShareUrl();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = `${q.label}（${q.max}字）`;
+        label.appendChild(cb);
+        label.appendChild(span);
+        item.appendChild(label);
+
+        if (isCustom) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger-outline btn-sm";
+          delBtn.textContent = "削除";
+          delBtn.style.padding = "3px 7px";
+          delBtn.addEventListener("click", () => {
+            const remainingEnabled = adminDraftConfig.enabledIds.filter(id => id !== q.id);
+            if (remainingEnabled.length < 3) {
+              showToast("ONの質問が3つ未満になるため削除できません");
+              return;
+            }
+            adminDraftConfig.customQuestions = adminDraftConfig.customQuestions.filter(c => c.id !== q.id);
+            adminDraftConfig.enabledIds = remainingEnabled;
+            syncAdminDefaults();
+            renderAdminModal();
+          });
+          item.appendChild(delBtn);
+        }
+
+        listEl.appendChild(item);
+      });
+
+      syncAdminDefaults();
+      renderAdminDefaults();
+      updateShareUrl();
+    }
+
+    function syncAdminDefaults() {
+      const enabled = getEnabledQuestions(adminDraftConfig);
+      const enabledIds = enabled.map(q => q.id);
+      const used = new Set();
+      adminDraftConfig.defaults = [0, 1, 2].map(i => {
+        let id = adminDraftConfig.defaults[i];
+        if (!enabledIds.includes(id) || used.has(id)) {
+          id = enabledIds.find(eid => !used.has(eid)) || enabledIds[0];
+        }
+        used.add(id);
+        return id;
+      });
+    }
+
+    function renderAdminDefaults() {
+      const container = document.getElementById("adminDefaultsContainer");
+      container.innerHTML = "";
+      const enabled = getEnabledQuestions(adminDraftConfig);
+
+      [0, 1, 2].forEach(idx => {
+        const wrap = document.createElement("div");
+        const lbl = document.createElement("label");
+        lbl.textContent = `項目 ${idx + 1} の初期値`;
+        lbl.style.display = "block";
+        lbl.style.marginBottom = "4px";
+        lbl.style.fontSize = "0.78rem";
+
+        const sel = document.createElement("select");
+        enabled.forEach(q => {
+          const opt = document.createElement("option");
+          opt.value = q.id;
+          opt.textContent = q.label;
+          if (q.id === adminDraftConfig.defaults[idx]) opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        sel.addEventListener("change", () => {
+          const prev = adminDraftConfig.defaults[idx];
+          const next = sel.value;
+          const dupIdx = adminDraftConfig.defaults.indexOf(next);
+          if (dupIdx !== -1 && dupIdx !== idx) {
+            adminDraftConfig.defaults[dupIdx] = prev;
+          }
+          adminDraftConfig.defaults[idx] = next;
+          renderAdminDefaults();
+          updateShareUrl();
+        });
+
+        wrap.appendChild(lbl);
+        wrap.appendChild(sel);
+        container.appendChild(wrap);
+      });
+    }
+
+    function updateShareUrl() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const encoded = encodeConfig(adminDraftConfig);
+      document.getElementById("shareUrlInput").value = `${baseUrl}?cfg=${encoded}`;
+    }
+
+    document.querySelectorAll('input[name="adminRatioMode"]').forEach(r => {
+      r.addEventListener("change", () => {
+        adminDraftConfig.ratioMode = r.value;
+        updateShareUrl();
+      });
+    });
+
+    document.getElementById("adminShowPhoto").addEventListener("change", e => {
+      adminDraftConfig.showPhoto = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowName").addEventListener("change", e => {
+      adminDraftConfig.showName = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowNickname").addEventListener("change", e => {
+      adminDraftConfig.showNickname = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowTeam").addEventListener("change", e => {
+      adminDraftConfig.showTeam = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowGrade").addEventListener("change", e => {
+      adminDraftConfig.showGrade = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowAffiliation").addEventListener("change", e => {
+      adminDraftConfig.showAffiliation = e.target.checked;
+      updateShareUrl();
+    });
+    document.getElementById("adminShowMessage").addEventListener("change", e => {
+      adminDraftConfig.showMessage = e.target.checked;
+      updateShareUrl();
+    });
+
+    document.getElementById("presetZemiBtn").addEventListener("click", () => {
+      adminDraftConfig = structuredClone(PRESETS.zemi);
+      renderAdminModal();
+      showToast("ゼミ用プリセットを適用しました");
+    });
+
+    document.getElementById("presetCircleBtn").addEventListener("click", () => {
+      adminDraftConfig = structuredClone(PRESETS.circle);
+      renderAdminModal();
+      showToast("サークル・新歓用プリセットを適用しました");
+    });
+
+    document.getElementById("addQuestionBtn").addEventListener("click", () => {
+      const labelEl = document.getElementById("newQuestionLabel");
+      const maxEl = document.getElementById("newQuestionMax");
+      const label = labelEl.value.trim();
+      const max = Math.max(10, Math.min(80, parseInt(maxEl.value, 10) || 40));
+
+      if (!label) {
+        showToast("質問タイトルを入力してください");
+        return;
+      }
+      const id = "c_" + Date.now().toString(36).slice(-5);
+      adminDraftConfig.customQuestions.push({ id, label, max });
+      adminDraftConfig.enabledIds.push(id);
+      labelEl.value = "";
+      renderAdminModal();
+      showToast(`「${label}」を追加しました`);
+    });
+
+    document.getElementById("copyUrlBtn").addEventListener("click", async () => {
+      const url = document.getElementById("shareUrlInput").value;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("配布用URLをコピーしました");
+      } catch {
+        document.getElementById("shareUrlInput").select();
+        document.execCommand("copy");
+        showToast("配布用URLをコピーしました");
+      }
+    });
+
+    document.getElementById("applyAdminToCurrentBtn").addEventListener("click", () => {
+      activeConfig = structuredClone(adminDraftConfig);
+      const newUrl = `${window.location.pathname}?cfg=${encodeConfig(activeConfig)}`;
+      window.history.replaceState(null, "", newUrl);
+      applyConfigToForm(true);
+      closeModal("adminModal");
+      showToast("設定を現在の画面に反映しました");
+    });
+
+    // =========================================================
+    // 初期化
+    // =========================================================
+    function init() {
+      initTeamSelect();
+
+      const params = new URLSearchParams(window.location.search);
+      const cfgParam = params.get("cfg");
+      if (cfgParam) {
+        const decoded = decodeConfig(cfgParam);
+        if (decoded) activeConfig = decoded;
+      }
+
+      loadDraft();
+      applyConfigToForm(false);
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderCanvas());
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
